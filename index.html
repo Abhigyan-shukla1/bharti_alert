@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>मेरा सरकारी पोर्टल - लाइव सरकारी भर्ती</title>
+<style>
+:root{--p:#4f46e5;--p2:#7c3aed;--bg:#f5f6fb;--card:#fff;--tx:#1f2437;--mut:#6b7280}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+header{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:22px 16px 48px}
+.wrap{max-width:1100px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top h1{font-size:24px}
+.live{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:20px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#34d399;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+header p{margin-top:8px;opacity:.9;font-size:14px}
+#bell{background:#fff;color:var(--p);border:0;padding:9px 16px;border-radius:22px;font-weight:700;cursor:pointer}
+.filters{max-width:1100px;margin:-28px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap}
+.filters input,.filters select{flex:1;min-width:150px;padding:12px;border:0;border-radius:10px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+main{max-width:1100px;margin:auto;padding:18px 16px 30px}
+.count{color:var(--mut);font-size:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.07);transition:.2s;position:relative}
+.card:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(79,70,229,.2)}
+.new{position:absolute;top:12px;right:12px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px}
+.org{font-size:12px;color:var(--p);font-weight:700}
+.card h3{font-size:16px;margin:6px 0 10px;padding-right:44px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;margin-bottom:12px}
+.meta span{background:#eef0ff;color:#3730a3;padding:3px 9px;border-radius:10px}
+.meta .warn{background:#fee2e2;color:#b91c1c}
+.btn{display:block;text-align:center;background:var(--p);color:#fff;text-decoration:none;padding:9px;border-radius:9px;font-size:14px;font-weight:600}
+.btn:hover{background:var(--p2)}
+.notice{background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px;font-size:13px;margin-top:26px}
+footer{background:#1f2437;color:#cbd0e0;text-align:center;padding:20px;font-size:13px}
+footer a{color:#fff;margin:0 8px;text-decoration:none}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>🇮🇳 मेरा सरकारी पोर्टल</h1>
+    <div><span class="live"><i class="dot"></i> LIVE भर्तियाँ</span> &nbsp;
+    <button id="bell">🔔 नोटिफिकेशन चालू करें</button></div>
+  </div>
+  <p>सभी चालू सरकारी भर्तियाँ एक जगह, अपने आप अपडेट होती हैं।</p>
+</div></header>
+
+<div class="filters">
+  <input id="q" placeholder="🔍 खोजें: पुलिस, रेलवे, बैंक...">
+  <select id="state"><option value="">सभी राज्य</option></select>
+  <select id="qual">
+    <option value="">सभी योग्यता</option>
+    <option>10वीं</option><option>12वीं</option><option>ITI</option>
+    <option>डिप्लोमा</option><option>स्नातक</option><option>B.Tech</option>
+  </select>
+</div>
+
+<main>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+  <div class="notice"><b>डिस्क्लेमर:</b> यह निजी सूचना वेबसाइट है, सरकारी नहीं। आवेदन से पहले आधिकारिक वेबसाइट पर जानकारी जरूर जाँचें।</div>
+</main>
+<footer>© 2026 मेरा सरकारी पोर्टल &nbsp;|&nbsp;
+  <a href="#">About</a><a href="#">Contact</a><a href="#">Privacy</a>
+  <a href="https://t.me/YOUR_CHANNEL" target="_blank">Telegram</a>
+</footer>
+
+<script>
+const STATES=["Bihar","UP","Maharashtra","Gujarat","Rajasthan","MP","Delhi","Haryana","Punjab","अखिल भारत"];
+const $=id=>document.getElementById(id);
+STATES.forEach(s=>$("state").insertAdjacentHTML("beforeend",`<option>${s}</option>`));
+let jobs=[];
+
+function daysLeft(d){
+  if(!d) return null;
+  return Math.ceil((new Date(d)-new Date().setHours(0,0,0,0))/864e5);
+}
+function isLive(j){const n=daysLeft(j.lastDate);return n===null||n>=0}
+function isNew(j){return j.published&&(Date.now()-new Date(j.published))<2*864e5}
+
+function render(){
+  const q=$("q").value.toLowerCase(),st=$("state").value,ql=$("qual").value;
+  const list=jobs.filter(isLive)
+    .filter(j=>(j.title+" "+(j.org||"")).toLowerCase().includes(q))
+    .filter(j=>!st||j.state===st)
+    .filter(j=>!ql||(j.qualification||"").includes(ql))
+    .sort((a,b)=>new Date(b.published||0)-new Date(a.published||0));
+  $("count").textContent=`कुल ${list.length} लाइव भर्तियाँ`;
+  $("grid").innerHTML=list.map(j=>{
+    const n=daysLeft(j.lastDate);
+    return `<div class="card">${isNew(j)?'<span class="new">NEW</span>':''}
+      <div class="org">${j.org||"सरकारी विभाग"}</div>
+      <h3>${j.title}</h3>
+      <div class="meta">
+        ${j.posts?`<span>📌 ${j.posts} पद</span>`:""}
+        ${j.qualification?`<span>🎓 ${j.qualification}</span>`:""}
+        <span>📍 ${j.state||"अखिल भारत"}</span>
+        ${n!==null?`<span class="${n<=5?"warn":""}">⏳ ${n} दिन बाकी</span>`:""}
+      </div>
+      <a class="btn" href="${j.link}" target="_blank" rel="noopener">आवेदन / नोटिफिकेशन देखें</a></div>`;
+  }).join("")||"<p>अभी कोई भर्ती नहीं मिली।</p>";
+}
+
+function notifyNew(){
+  const seen=JSON.parse(localStorage.getItem("seen")||"null");
+  const ids=jobs.map(j=>j.id);
+  if(seen&&"Notification"in window&&Notification.permission==="granted"){
+    const fresh=jobs.filter(j=>!seen.includes(j.id)&&isLive(j));
+    fresh.slice(0,3).forEach(j=>new Notification("नई भर्ती: "+j.title,{body:j.org||""}));
+    if(fresh.length>3)new Notification(`और ${fresh.length-3} नई भर्तियाँ आई हैं`);
+  }
+  localStorage.setItem("seen",JSON.stringify(ids));
+}
+
+async function load(){
+  try{jobs=await(await fetch("jobs.json?"+Date.now())).json()}catch(e){jobs=[]}
+  render();notifyNew();
+}
+$("bell").onclick=async()=>{
+  if(!("Notification"in window))return alert("यह ब्राउज़र नोटिफिकेशन सपोर्ट नहीं करता");
+  const r=await Notification.requestPermission();
+  $("bell").textContent=r==="granted"?"🔔 नोटिफिकेशन चालू":"🔕 अनुमति नहीं मिली";
+};
+if("Notification"in window&&Notification.permission==="granted")$("bell").textContent="🔔 नोटिफिकेशन चालू";
+["q","state","qual"].forEach(i=>$(i).oninput=render);
+load();setInterval(load,5*60*1000);
+</script>
+</body>
+</html>
